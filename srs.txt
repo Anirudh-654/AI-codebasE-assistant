@@ -1,0 +1,776 @@
+# AI Codebase Assistant
+
+## Project Documentation \& Implementation Roadmap
+
+**Project Type:** Advanced Retrieval-Augmented Generation (RAG) System  
+**Domain:** AI Engineering / Software Engineering  
+**Estimated Duration:** 8 Weeks  
+**Primary Goal:** Build an intelligent AI assistant capable of understanding, analyzing, and answering questions about entire software repositories.
+
+---
+
+# 1\. Project Overview
+
+## 1.1 Introduction
+
+The AI Codebase Assistant is an intelligent application that uses Retrieval-Augmented Generation (RAG) to understand software repositories.
+
+Developers working with large codebases often struggle to understand unfamiliar projects, locate functions, identify dependencies, trace API execution flows, and understand the relationships between different files.
+
+Our application addresses these challenges by allowing developers to connect or upload a GitHub repository and interact with it using natural language.
+
+Instead of searching manually through hundreds of files, developers can ask questions and receive context-aware answers supported by actual source code.
+
+## 1.2 Example Use Cases
+
+Suppose we upload our Campus Pulse project.
+
+Users should be able to ask:
+
+1. How does Google authentication work?
+2. Explain the student authentication middleware.
+3. Which APIs are responsible for managing announcements?
+4. How does the frontend communicate with the backend?
+5. Where is the timetable stored in MongoDB?
+6. What happens when a student logs in?
+7. Which files should I modify to add a new feature?
+8. Explain the architecture of this project.
+9. Which functions depend on a particular function?
+10. How does data flow from the frontend to the database?
+
+The assistant should retrieve relevant code, understand its context, and generate explanations with file paths and line-number references.
+
+## 1.3 Main Objectives
+
+- Understand complete software repositories.
+- Extract meaningful code structures.
+- Implement code-aware chunking.
+- Generate embeddings for source code.
+- Store embeddings in a vector database.
+- Implement semantic and hybrid retrieval.
+- Improve retrieval using reranking.
+- Understand relationships between files and functions.
+- Generate grounded answers using LLMs.
+- Evaluate retrieval quality and answer accuracy.
+- Develop a production-ready web application.
+
+---
+
+# 2\. Technology Stack
+
+| Component | Technology |
+| --- | --- |
+| Frontend | React.js + Tailwind CSS |
+| Backend | Python + FastAPI |
+| Code Parsing | Tree-sitter |
+| Embeddings | Sentence Transformers |
+| Vector Database | Qdrant |
+| Keyword Search | BM25 |
+| Reranking | Cross-Encoder |
+| LLM | OpenAI API / Open-source LLM |
+| Database | MongoDB or PostgreSQL |
+| Version Control | GitHub API / Git |
+| Deployment | Docker |
+
+## Technology Selection
+
+**Python:** Main language for the RAG pipeline and AI components.
+
+**FastAPI:** Handles API requests, repository processing and chat operations.
+
+**React:** Provides the interactive user interface.
+
+**Tree-sitter:** Parses source code and identifies functions, classes and other code structures.
+
+**Sentence Transformers:** Converts code chunks and user queries into vector embeddings.
+
+**Qdrant:** Stores embeddings and enables vector similarity search.
+
+**BM25:** Provides keyword-based retrieval.
+
+**Cross-Encoder:** Reranks retrieved code chunks according to their relevance to the question.
+
+**OpenAI API:** Generates natural-language answers using retrieved repository context.
+
+**Docker:** Simplifies local development and deployment.
+
+---
+
+# 3\. System Architecture
+
+The system consists of the following major components.
+
+### 3.1 Frontend Layer
+
+React application responsible for:
+
+- Repository URL submission.
+- Repository management.
+- Chat interface.
+- Displaying AI-generated answers.
+- Displaying retrieved source code.
+- Showing file names and line numbers.
+- Visualizing project architecture.
+
+### 3.2 Backend Layer
+
+FastAPI application responsible for:
+
+- API management.
+- Repository ingestion.
+- RAG pipeline execution.
+- Embedding generation.
+- Retrieval.
+- LLM communication.
+- Response generation.
+
+### 3.3 Repository Ingestion Pipeline
+
+Responsible for:
+
+- Cloning GitHub repositories.
+- Traversing directory structures.
+- Identifying programming languages.
+- Filtering unnecessary files.
+- Extracting source code.
+- Parsing code structures.
+- Generating metadata.
+
+### 3.4 Retrieval Pipeline
+
+Responsible for:
+
+- Processing user questions.
+- Generating query embeddings.
+- Performing semantic search.
+- Performing keyword search.
+- Combining search results.
+- Reranking retrieved chunks.
+- Providing relevant context to the LLM.
+
+### 3.5 Generation Layer
+
+Responsible for:
+
+- Constructing prompts.
+- Providing retrieved source code.
+- Generating grounded answers.
+- Including source references.
+- Avoiding unsupported answers.
+
+---
+
+# 4\. Proposed Project Folder Structure
+
+``` text
+ai-codebase-assistant/
+│
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   │
+│   │   ├── routes/
+│   │   │   ├── repository.py
+│   │   │   └── chat.py
+│   │   │
+│   │   ├── ingestion/
+│   │   │   ├── clone_repo.py
+│   │   │   ├── file_filter.py
+│   │   │   ├── parser.py
+│   │   │   └── chunker.py
+│   │   │
+│   │   ├── embeddings/
+│   │   │   └── embedder.py
+│   │   │
+│   │   ├── retrieval/
+│   │   │   ├── vector_search.py
+│   │   │   ├── keyword_search.py
+│   │   │   └── reranker.py
+│   │   │
+│   │   ├── rag/
+│   │   │   ├── prompt.py
+│   │   │   └── generator.py
+│   │   │
+│   │   └── services/
+│   │
+│   ├── requirements.txt
+│   └── .env
+│
+├── frontend/
+│   └── src/
+│       ├── components/
+│       ├── pages/
+│       ├── services/
+│       └── App.jsx
+│
+├── docker-compose.yml
+├── .gitignore
+└── README.md
+```
+
+Additional modules can be introduced as the project develops.
+
+---
+
+# 5\. Complete Implementation Roadmap
+
+The project will be implemented in nine phases.
+
+## PHASE 1: Project Setup
+
+**Objective:** Establish the frontend, backend and development environment.
+
+### Tasks
+
+1. Create the GitHub repository.
+2. Initialize React using Vite.
+3. Set up Python virtual environment.
+4. Install FastAPI and required dependencies.
+5. Set up Qdrant using Docker.
+6. Configure environment variables.
+7. Create the initial backend API.
+8. Implement a health-check endpoint.
+9. Verify frontend-backend communication.
+
+### Expected Outcome
+
+A working development environment with React, FastAPI and Qdrant.
+
+---
+
+## PHASE 2: Repository Ingestion
+
+**Objective:** Read and extract source code from GitHub repositories.
+
+### Tasks
+
+1. Accept a GitHub repository URL.
+2. Clone the repository.
+3. Traverse its directory structure.
+4. Identify supported programming languages.
+5. Filter unnecessary files and folders.
+6. Extract source code.
+7. Extract file metadata.
+8. Store extracted repository information.
+
+### Initial Language Support
+
+- Python
+- Java
+- JavaScript
+- TypeScript
+- HTML
+- CSS
+
+### Files and Directories to Ignore
+
+- node\_modules/
+- .git/
+- venv/
+- dist/
+- build/
+- Binary files
+- .env and secret files
+
+### Example Extracted Metadata
+
+``` json
+{
+  "repository": "CampusPulse",
+  "file": "backend/middleware/auth.js",
+  "language": "javascript",
+  "start_line": 1,
+  "end_line": 45,
+  "content": "..."
+}
+```
+
+### Expected Outcome
+
+The application should successfully clone a repository and extract all supported source files with metadata.
+
+---
+
+## PHASE 3: Code-Aware Chunking
+
+**Objective:** Divide source code into meaningful chunks without losing programming context.
+
+Ordinary text chunking is not sufficient for source code.
+
+For example, a function should ideally remain together rather than being divided randomly.
+
+### Topics to Implement
+
+1. Fixed-size chunking.
+2. Function-level chunking.
+3. Class-level chunking.
+4. AST-based code parsing.
+5. Overlapping chunks where necessary.
+6. Metadata extraction.
+
+### Example
+
+``` python
+def authenticate_user(token):
+    user = verify_token(token)
+
+    if not user:
+        return None
+
+    return user
+```
+
+The complete function should ideally be stored as one meaningful chunk.
+
+### Metadata for Each Chunk
+
+``` json
+{
+  "file_path": "auth.py",
+  "function_name": "authenticate_user",
+  "class_name": null,
+  "language": "python",
+  "start_line": 1,
+  "end_line": 7,
+  "content": "..."
+}
+```
+
+### Expected Outcome
+
+A code-aware chunking system that understands functions, classes and source-code boundaries.
+
+---
+
+## PHASE 4: Embeddings and Vector Database
+
+**Objective:** Convert source-code chunks into numerical vector representations and store them in Qdrant.
+
+### Tasks
+
+1. Understand embeddings.
+2. Learn vector similarity.
+3. Select an appropriate embedding model.
+4. Generate embeddings for code chunks.
+5. Create a Qdrant collection.
+6. Store vectors with metadata.
+7. Implement similarity search.
+8. Retrieve relevant code chunks.
+
+### Processing Flow
+
+``` text
+Source Code
+     |
+     v
+Code Chunk
+     |
+     v
+Embedding Model
+     |
+     v
+Numerical Vector
+     |
+     v
+Qdrant Database
+```
+
+### Expected Outcome
+
+A searchable vector database containing repository code and associated metadata.
+
+---
+
+## PHASE 5: Basic RAG Pipeline
+
+**Objective:** Build the first working AI codebase chatbot.
+
+### RAG Workflow
+
+1. Receive a user question.
+2. Convert the question into an embedding.
+3. Search Qdrant for relevant code chunks.
+4. Retrieve the top relevant chunks.
+5. Construct a prompt using the retrieved context.
+6. Send the prompt to the LLM.
+7. Generate an answer.
+8. Return the answer with file references.
+
+### Example Prompt
+
+``` text
+You are an expert software engineer.
+
+Answer the question using the provided
+repository context.
+
+If the information is unavailable,
+explicitly say so.
+
+Do not invent functions, files or APIs.
+
+Include relevant file paths and line numbers.
+
+Question:
+How does authentication work?
+
+Repository Context:
+[Retrieved code chunks]
+```
+
+### Expected Outcome
+
+A functional chatbot that answers questions about an uploaded software repository using RAG.
+
+---
+
+## PHASE 6: Advanced RAG Optimization
+
+**Objective:** Improve retrieval quality and answer accuracy.
+
+This phase introduces advanced retrieval techniques.
+
+### 6.1 BM25 Retrieval
+
+Keyword-based search that retrieves code containing relevant terms.
+
+### 6.2 Hybrid Search
+
+Combines:
+
+- Semantic vector search.
+- Keyword-based BM25 search.
+
+This helps retrieve code based on both meaning and exact identifiers.
+
+### 6.3 Reranking
+
+Uses a Cross-Encoder to reorder retrieved chunks based on their relevance to the question.
+
+### 6.4 Query Rewriting
+
+Rewrites vague questions into more effective search queries.
+
+### 6.5 Multi-Query Retrieval
+
+Generates multiple search formulations for one user question.
+
+### 6.6 Metadata Filtering
+
+Filters retrieved chunks based on:
+
+- File path.
+- Programming language.
+- Function name.
+- Class name.
+- Repository identifier.
+
+### 6.7 Parent-Child Retrieval
+
+Retrieves smaller relevant chunks while preserving access to their larger surrounding code context.
+
+### Expected Outcome
+
+A more accurate and efficient retrieval pipeline.
+
+---
+
+## PHASE 7: Understanding Relationships Between Files
+
+**Objective:** Enable the system to understand how different components of a software project interact.
+
+A major limitation of basic RAG is that it usually retrieves individual chunks without fully understanding the relationships between them.
+
+We will address this using graph-based retrieval.
+
+### Example Execution Flow
+
+``` text
+Login.jsx
+    |
+    v
+authRoutes.js
+    |
+    v
+authController.js
+    |
+    v
+User.js
+    |
+    v
+MongoDB
+```
+
+### Tasks
+
+1. Extract import relationships.
+2. Identify function calls.
+3. Identify class inheritance.
+4. Identify API-to-controller relationships.
+5. Build a repository relationship graph.
+6. Implement graph-based retrieval.
+7. Combine graph retrieval with vector search.
+
+### Advanced Concept
+
+Explore GraphRAG to improve multi-hop reasoning and repository-level understanding.
+
+### Expected Outcome
+
+The assistant should explain how different files and components interact instead of retrieving isolated code snippets.
+
+---
+
+## PHASE 8: React Frontend Development
+
+**Objective:** Develop an interactive interface for developers.
+
+### Main Screens
+
+**1. Repository Dashboard**
+
+- Add GitHub repository.
+- Manage repositories.
+- View indexing status.
+- View repository statistics.
+
+**2. AI Chat Interface**
+
+- Ask questions.
+- Receive AI-generated answers.
+- View source citations.
+- Maintain conversation history.
+
+**3. Code Explorer**
+
+- Browse source files.
+- View retrieved code.
+- Display syntax highlighting.
+- Show line numbers.
+
+**4. Architecture Explorer**
+
+- Visualize file dependencies.
+- Display API relationships.
+- Explore function calls.
+- Understand execution flows.
+
+### Additional Features
+
+- Repository switching.
+- Streaming responses.
+- Clickable source references.
+- Chat history.
+- Indexing progress.
+- Error handling.
+
+### Expected Outcome
+
+A complete frontend connected to the FastAPI backend.
+
+---
+
+## PHASE 9: Evaluation and Deployment
+
+**Objective:** Make the application reliable, measurable and deployable.
+
+### 9.1 Evaluation Metrics
+
+| Metric | Purpose |
+| --- | --- |
+| Recall@K | Measures whether relevant code appears in the retrieved results |
+| MRR | Measures how highly the first relevant result is ranked |
+| Context Precision | Measures relevance of retrieved context |
+| Answer Relevancy | Measures whether answers address the question |
+| Faithfulness | Measures whether answers are supported by retrieved context |
+| Response Latency | Measures response time |
+
+### 9.2 Evaluation Process
+
+1. Create a dataset of repository-related questions.
+2. Identify the expected relevant source files.
+3. Run retrieval experiments.
+4. Compare different chunking strategies.
+5. Compare embedding models.
+6. Evaluate hybrid retrieval.
+7. Evaluate reranking.
+8. Measure answer quality.
+9. Optimize the overall pipeline.
+
+### 9.3 Production Improvements
+
+- Docker containerization.
+- Logging and monitoring.
+- Authentication.
+- Secure repository access.
+- Secret management.
+- Error handling.
+- Caching.
+- API rate limiting.
+- Documentation.
+
+### Expected Outcome
+
+A deployed AI Codebase Assistant with measurable retrieval performance and a complete project demonstration.
+
+---
+
+# 6\. Development Timeline
+
+Estimated development duration: 8 weeks, assuming approximately 2–3 hours of work daily.
+
+| Week | Main Activities | Deliverable |
+| --- | --- | --- |
+| 1 | Setup and repository ingestion | Repository reader |
+| 2 | Code parsing and chunking | Code-aware chunker |
+| 3 | Embeddings and Qdrant | Vector database |
+| 4 | Basic RAG implementation | Working chatbot |
+| 5 | Hybrid search and reranking | Advanced retrieval |
+| 6 | Code relationships and graph | Repository understanding |
+| 7 | React frontend | Complete interface |
+| 8 | Evaluation and deployment | Production-ready project |
+
+The timeline is approximate and can change depending on implementation complexity.
+
+---
+
+# 7\. Learning Roadmap
+
+We will learn concepts alongside implementation.
+
+| Order | Topic | Application |
+| --- | --- | --- |
+| 1 | RAG fundamentals | Overall architecture |
+| 2 | Embeddings | Code representation |
+| 3 | Vector similarity | Semantic retrieval |
+| 4 | Vector databases | Qdrant |
+| 5 | AST and parsing | Tree-sitter |
+| 6 | Chunking strategies | Code-aware chunking |
+| 7 | Semantic search | Vector retrieval |
+| 8 | BM25 | Keyword retrieval |
+| 9 | Hybrid search | Combined retrieval |
+| 10 | Reranking | Retrieval optimization |
+| 11 | Graph-based retrieval | File relationships |
+| 12 | RAG evaluation | Quality measurement |
+
+---
+
+# 8\. Final Project Features
+
+The completed application should provide the following functionality.
+
+### Core Features
+
+- GitHub repository ingestion.
+- Multi-language source-code support.
+- Code-aware chunking.
+- Embedding generation.
+- Vector database integration.
+- Semantic code search.
+- RAG-powered question answering.
+- File and line-number citations.
+
+### Advanced Features
+
+- Hybrid retrieval.
+- Cross-encoder reranking.
+- Query transformation.
+- Multi-query retrieval.
+- Metadata filtering.
+- Graph-based retrieval.
+- Multi-file reasoning.
+- Repository architecture visualization.
+
+### Production Features
+
+- React frontend.
+- FastAPI backend.
+- User authentication.
+- Repository management.
+- Chat history.
+- Docker deployment.
+- RAG evaluation.
+- Logging and monitoring.
+
+---
+
+# 9\. First Development Milestone
+
+## Milestone 1: Repository Ingestion System
+
+We will begin by building the repository ingestion pipeline.
+
+### Tasks
+
+- [ ] Create the project repository.
+- [ ] Initialize React using Vite.
+- [ ] Create a Python virtual environment.
+- [ ] Install FastAPI.
+- [ ] Configure Qdrant using Docker.
+- [ ] Create the backend folder structure.
+- [ ] Implement a health-check API.
+- [ ] Accept a GitHub repository URL.
+- [ ] Clone the repository.
+- [ ] Traverse its directory structure.
+- [ ] Filter unnecessary files.
+- [ ] Extract source code.
+- [ ] Generate file metadata.
+
+### Initial Testing Repository
+
+Use the Campus Pulse project as the first test repository.
+
+It contains:
+
+- React frontend.
+- Node.js and Express backend.
+- MongoDB models.
+- Authentication middleware.
+- API routes.
+- Multiple interconnected modules.
+
+This provides a useful real-world environment for testing repository understanding.
+
+### Milestone Completion Criteria
+
+The first milestone is complete when the application can accept a repository URL, clone the repository, identify supported source files and extract code with accurate file paths and line numbers.
+
+---
+
+# 10\. Project Development Principles
+
+Throughout implementation, follow these principles:
+
+1. Build one module at a time.
+2. Understand every technology before integrating it.
+3. Test every module independently.
+4. Avoid unnecessary abstractions during the initial implementation.
+5. Maintain clean and modular code.
+6. Track retrieval performance.
+7. Never rely entirely on LLM-generated explanations without source verification.
+8. Prioritize correctness over adding features.
+9. Document important implementation decisions.
+10. Maintain a Git commit history throughout development.
+
+---
+
+# Final Goal
+
+Build a production-oriented AI Codebase Assistant that can understand software repositories, retrieve relevant code, reason about relationships between components and provide accurate explanations with source references.
+
+The project should demonstrate practical knowledge of:
+
+- Artificial Intelligence.
+- Retrieval-Augmented Generation.
+- Natural Language Processing.
+- Embeddings.
+- Vector Databases.
+- Information Retrieval.
+- Software Engineering.
+- Graph-Based Retrieval.
+- LLM Integration.
+- Full-Stack Development.
+- AI System Evaluation.
+
+**Development strategy:** First build a working basic RAG application, then progressively improve its retrieval quality, repository understanding, user interface and production readiness.

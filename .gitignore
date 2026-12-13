@@ -1,0 +1,13 @@
+# Runtime data and credentials
+backend/.env
+backend/data/*.json
+backend/data/repositories/
+qdrant_storage/
+
+# Python and Node builds
+backend/venv/
+backend/__pycache__/
+**/__pycache__/
+*.py[cod]
+frontend/node_modules/
+frontend/dist/

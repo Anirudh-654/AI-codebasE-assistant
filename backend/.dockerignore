@@ -1,0 +1,6 @@
+venv/
+repositories/
+data/repositories/
+__pycache__/
+*.pyc
+test_*.py
