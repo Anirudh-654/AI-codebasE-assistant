@@ -1,5 +1,6 @@
 
 import re
+from threading import Lock
 from rank_bm25 import BM25Plus # type: ignore
 from pathlib import PurePosixPath
 
@@ -155,5 +156,39 @@ class BM25CodeSearch:
                 break
 
         return results
+
+
+_BM25_CACHE: dict[str, tuple[tuple, BM25CodeSearch]] = {}
+_BM25_CACHE_LOCK = Lock()
+
+
+def get_cached_bm25_searcher(
+    repository_id: str | None,
+    chunks: list[dict],
+) -> BM25CodeSearch:
+    """Reuse a repository BM25 index without retaining stale repository data."""
+    if not repository_id:
+        return BM25CodeSearch(chunks)
+
+    signature = tuple(
+        (
+            chunk.get("chunk_id"),
+            chunk.get("file_path"),
+            len(chunk.get("code", "")),
+        )
+        for chunk in chunks
+    )
+    with _BM25_CACHE_LOCK:
+        cached = _BM25_CACHE.get(repository_id)
+        if cached and cached[0] == signature:
+            return cached[1]
+        searcher = BM25CodeSearch(chunks)
+        _BM25_CACHE[repository_id] = (signature, searcher)
+        return searcher
+
+
+def clear_bm25_cache(repository_id: str) -> None:
+    with _BM25_CACHE_LOCK:
+        _BM25_CACHE.pop(repository_id, None)
 
 

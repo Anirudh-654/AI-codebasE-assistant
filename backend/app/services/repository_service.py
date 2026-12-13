@@ -1,4 +1,5 @@
 import json
+import logging
 import shutil
 import uuid
 from datetime import UTC, datetime
@@ -16,6 +17,10 @@ from app.vector_store.qdrant_store import (
     delete_repository_embeddings,
     store_embeddings,
 )
+from app.vector_store.bm25_search import (
+    clear_bm25_cache,
+    get_cached_bm25_searcher,
+)
 
 
 class RepositoryNotFoundError(KeyError):
@@ -23,6 +28,12 @@ class RepositoryNotFoundError(KeyError):
 
 
 def _store_path(repository_id: str) -> Path:
+    try:
+        parsed_id = uuid.UUID(repository_id)
+    except (ValueError, AttributeError, TypeError) as error:
+        raise RepositoryNotFoundError(repository_id) from error
+    if str(parsed_id) != repository_id.lower():
+        raise RepositoryNotFoundError(repository_id)
     settings = get_settings()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     return settings.data_dir / f"{repository_id}.json"
@@ -78,6 +89,34 @@ def get_chat_history(repository_id: str) -> list[dict]:
     return get_repository(repository_id).get("chat_history", [])
 
 
+def search_repository(
+    repository_id: str,
+    query: str,
+    limit: int = 50,
+) -> list[dict]:
+    record = get_repository(repository_id)
+    if record.get("status") != "ready":
+        raise ValueError("The repository has not finished indexing.")
+
+    results = get_cached_bm25_searcher(
+        repository_id,
+        record["data"]["chunks"],
+    ).search(query, limit=limit)
+    return [
+        {
+            key: chunk[key]
+            for key in (
+                "file_path",
+                "start_line",
+                "end_line",
+                "name",
+                "code",
+            )
+        }
+        for chunk in results
+    ]
+
+
 def append_chat_history(repository_id: str, question: str, response: dict) -> None:
     record = get_repository(repository_id)
     history = record.setdefault("chat_history", [])
@@ -111,6 +150,7 @@ def index_repository(repo_url: str) -> dict:
     }
     _save(record)
 
+    local_path = None
     try:
         local_path = clone_repository(repo_url, repository_id=repository_id)
         data = _normalise_repository_data(process_repository(local_path), local_path)
@@ -134,10 +174,34 @@ def index_repository(repo_url: str) -> dict:
             "chat_history": [],
         })
     except Exception as error:
+        logging.getLogger(__name__).exception(
+            "Repository ingestion failed for %s",
+            repository_id,
+        )
         record.update({"status": "failed", "error": str(error)})
+        try:
+            delete_repository_embeddings(repository_id)
+        except Exception:
+            logging.getLogger(__name__).exception(
+                "Could not remove partial embeddings for %s",
+                repository_id,
+            )
+        if local_path:
+            target = Path(local_path).resolve()
+            allowed_root = get_settings().repository_dir.resolve()
+            if target == allowed_root or allowed_root in target.parents:
+                shutil.rmtree(target, ignore_errors=True)
 
     _save(record)
     return record
+
+
+def reindex_repository(repository_id: str) -> dict:
+    record = get_repository(repository_id)
+    replacement = index_repository(record["url"])
+    if replacement.get("status") == "ready":
+        delete_repository(repository_id)
+    return replacement
 
 
 def delete_repository(repository_id: str) -> None:
@@ -145,6 +209,7 @@ def delete_repository(repository_id: str) -> None:
     path = _store_path(repository_id)
     if path.exists():
         path.unlink()
+    clear_bm25_cache(repository_id)
 
     try:
         delete_repository_embeddings(repository_id)

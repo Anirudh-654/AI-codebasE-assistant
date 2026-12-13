@@ -5,6 +5,7 @@ from app.ingestion.file_reader import read_repository_files
 from app.ingestion.chunking import chunk_documents
 from app.ingestion.import_extractor import extract_document_imports
 from app.ingestion.module_resolver import build_dependency_graph
+from app.config import get_settings
 
 
 def process_repository(repo_path: str) -> dict:
@@ -12,12 +13,19 @@ def process_repository(repo_path: str) -> dict:
     print("\nStarting repository processing...")
 
     # Step 1: Discover files
-    files = scan_repository(repo_path)
+    settings = get_settings()
+    files = scan_repository(
+        repo_path,
+        max_files=settings.max_repository_files,
+    )
 
     print(f"Files discovered: {len(files)}")
 
     # Step 2: Read file contents
-    documents = read_repository_files(files)
+    documents = read_repository_files(
+        files,
+        max_file_bytes=settings.max_repository_file_bytes,
+    )
 
     print(f"Documents successfully read: {len(documents)}")
 

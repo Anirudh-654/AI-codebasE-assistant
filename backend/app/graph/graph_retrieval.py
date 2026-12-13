@@ -1,5 +1,6 @@
 
 from collections import deque
+import math
 
 from app.embeddings.reranker import rerank_results
 
@@ -185,8 +186,16 @@ def rank_graph_chunks_by_relevance(
         limit=len(candidates)
     )
 
-    # Preserve the old parameter for compatibility.
-    # This is now a cosine-similarity threshold parameter,
-    # so it is intentionally not applied to Cross-Encoder scores.
+    if similarity_threshold <= 0:
+        return ranked_results[:limit]
 
-    return ranked_results[:limit]
+    # CrossEncoder scores are logits. Convert them to probabilities before
+    # applying the configured relevance threshold.
+    filtered_results = []
+    for result in ranked_results:
+        score = result["reranker_score"]
+        probability = 1 / (1 + math.exp(-max(-60, min(60, score))))
+        if probability >= similarity_threshold:
+            filtered_results.append(result)
+
+    return filtered_results[:limit]

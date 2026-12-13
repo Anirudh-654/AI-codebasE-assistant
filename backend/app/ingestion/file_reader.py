@@ -2,13 +2,26 @@
 from pathlib import Path
 
 
-def read_repository_files(file_paths: list[Path]) -> list[dict]:
+def read_repository_files(
+    file_paths: list[Path],
+    max_file_bytes: int | None = None,
+) -> list[dict]:
 
     documents = []
 
     for file_path in file_paths:
 
         try:
+            if (
+                max_file_bytes is not None
+                and file_path.stat().st_size > max_file_bytes
+            ):
+                print(
+                    f"Skipping oversized file ({file_path.stat().st_size} bytes): "
+                    f"{file_path}"
+                )
+                continue
+
             # Read file as bytes first
             raw_content = file_path.read_bytes()
 

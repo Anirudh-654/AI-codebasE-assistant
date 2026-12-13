@@ -3,7 +3,10 @@ from collections import deque
 
 
 from app.vector_store.semantic_search import search_code
-from app.vector_store.bm25_search import BM25CodeSearch
+from app.vector_store.bm25_search import (
+    BM25CodeSearch,
+    get_cached_bm25_searcher,
+)
 from app.embeddings.reranker import rerank_results
 from app.vector_store.query_rewriter import rewrite_query
 from app.vector_store.multi_query import generate_multiple_queries
@@ -413,37 +416,48 @@ def hybrid_search(
     graph_depth: int = 1,
     graph_similarity_threshold: float = 0.40,
     graph_limit: int = 5,
-    repository_id: str = None
+    repository_id: str = None,
+    query_mode: str = "hybrid",
 ) -> list[dict]:
 
-    # 1. Semantic retrieval.
-    semantic_results = search_code(
-        query=query,
-        limit=limit * 2,
-        repository_id=repository_id,
-        language=language,
-        chunk_type=chunk_type,
-        file_path=file_path,
-        directory_path=directory_path
-    )
+    if query_mode not in {"hybrid", "rewritten", "multi", "adaptive"}:
+        raise ValueError(f"Unsupported query mode: {query_mode}")
 
-    # 2. BM25 retrieval.
-    bm25_engine = BM25CodeSearch(chunks)
+    if query_mode == "hybrid":
+        queries = [query]
+    elif query_mode == "rewritten":
+        queries = rewrite_query(query)
+    elif query_mode == "multi":
+        queries = generate_multiple_queries(query)
+    else:
+        queries = list(dict.fromkeys([
+            query,
+            *rewrite_query(query),
+            *generate_multiple_queries(query),
+        ]))[:6]
 
-    bm25_results = bm25_engine.search(
-        query=query,
-        limit=limit * 2,
-        language=language,
-        chunk_type=chunk_type,
-        file_path=file_path,
-        directory_path=directory_path
-    )
+    bm25_engine = get_cached_bm25_searcher(repository_id, chunks)
+    result_lists = []
+    for search_query in queries:
+        result_lists.append(search_code(
+            query=search_query,
+            limit=limit * 2,
+            repository_id=repository_id,
+            language=language,
+            chunk_type=chunk_type,
+            file_path=file_path,
+            directory_path=directory_path,
+        ))
+        result_lists.append(bm25_engine.search(
+            query=search_query,
+            limit=limit * 2,
+            language=language,
+            chunk_type=chunk_type,
+            file_path=file_path,
+            directory_path=directory_path,
+        ))
 
-    # 3. Combine rankings using RRF.
-    fused_results = reciprocal_rank_fusion(
-        [semantic_results, bm25_results],
-        limit=limit * 2
-    )
+    fused_results = reciprocal_rank_fusion(result_lists, limit=limit * 2)
 
     # 4. Cross-Encoder reranking.
     if rerank and fused_results:

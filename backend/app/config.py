@@ -20,11 +20,15 @@ class LLMConfig:
         api_key: str | None,
         model: str | None,
         base_url: str | None,
+        timeout_seconds: float,
+        max_retries: int,
     ) -> None:
         self.provider = provider
         self.api_key = api_key
         self.model = model
         self.base_url = base_url
+        self.timeout_seconds = timeout_seconds
+        self.max_retries = max_retries
 
     @property
     def missing_setting(self) -> str | None:
@@ -54,6 +58,8 @@ class Settings(BaseSettings):
     llm_api_key: str | None = None
     llm_model: str | None = None
     llm_base_url: str | None = None
+    llm_timeout_seconds: float = 45.0
+    llm_max_retries: int = 2
     openai_api_key: str | None = None
     openai_model: str = "gpt-4o-mini"
     frontend_origins: str = "http://localhost:5173"
@@ -80,7 +86,7 @@ class Settings(BaseSettings):
 
         api_key = self.llm_api_key
         model = self.llm_model
-        base_url = self.llm_base_url
+        base_url = (self.llm_base_url or "").strip() or None
 
         if provider == "openai":
             api_key = api_key or self.openai_api_key
@@ -97,7 +103,14 @@ class Settings(BaseSettings):
         }:
             base_url = PROVIDER_BASE_URLS[provider]
 
-        return LLMConfig(provider, api_key, model, base_url)
+        return LLMConfig(
+            provider,
+            api_key,
+            model,
+            base_url,
+            self.llm_timeout_seconds,
+            self.llm_max_retries,
+        )
 
 
 @lru_cache

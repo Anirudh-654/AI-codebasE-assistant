@@ -72,11 +72,12 @@ def store_embeddings(
 
     for chunk, embedding in zip(chunks, embeddings):
 
-        # Generate a deterministic UUID from the chunk ID
+        # Repository isolation is part of the point identity. Otherwise equal
+        # chunk IDs from different repositories overwrite each other.
         point_id = str(
             uuid.uuid5(
                 uuid.NAMESPACE_URL,
-                chunk["chunk_id"]
+                f"{repository_id}:{chunk['chunk_id']}"
             )
         )
 

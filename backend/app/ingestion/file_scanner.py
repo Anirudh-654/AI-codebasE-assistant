@@ -57,9 +57,9 @@ IGNORED_FILENAMES = {
 }
 
 
-def scan_repository(repo_path: str):
+def scan_repository(repo_path: str, max_files: int | None = None):
 
-    repo_path = Path(repo_path)
+    repo_path = Path(repo_path).resolve()
 
     if not repo_path.exists():
         raise FileNotFoundError("Repository path does not exist.")
@@ -72,6 +72,12 @@ def scan_repository(repo_path: str):
     for file_path in repo_path.rglob("*"):
 
         if not file_path.is_file():
+            continue
+
+        try:
+            file_path.resolve().relative_to(repo_path)
+        except ValueError:
+            # A symlink can point outside the repository root.
             continue
 
         # Get the path relative to the repository
@@ -97,5 +103,9 @@ def scan_repository(repo_path: str):
             or file_path.name.upper() in SUPPORTED_FILENAMES
         ):
             source_files.append(file_path)
+            if max_files is not None and len(source_files) > max_files:
+                raise ValueError(
+                    f"Repository exceeds the maximum file count ({max_files})."
+                )
 
     return source_files

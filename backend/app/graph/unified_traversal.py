@@ -8,13 +8,17 @@ from app.graph.function_call_traversal import get_called_functions
 def get_related_files(
     start_file: str,
     file_adjacency: dict,
-    max_depth: int = 1
+    max_depth: int = 1,
+    direction: str = "forward",
+    reverse_file_adjacency: dict | None = None,
 ) -> list[str]:
 
     if max_depth < 0:
         raise ValueError("max_depth cannot be negative")
 
     start_file = normalize_path(start_file)
+    if direction not in {"forward", "reverse", "both"}:
+        raise ValueError("direction must be forward, reverse, or both")
 
     visited = {start_file}
     related_files = []
@@ -27,7 +31,12 @@ def get_related_files(
         if depth >= max_depth:
             continue
 
-        for neighbor in file_adjacency.get(current_file, []):
+        neighbors = file_adjacency.get(current_file, [])
+        if direction in {"reverse", "both"}:
+            reverse = (reverse_file_adjacency or {}).get(current_file, [])
+            neighbors = [*neighbors, *reverse]
+
+        for neighbor in neighbors:
 
             neighbor = normalize_path(neighbor)
 
@@ -73,7 +82,8 @@ def get_related_chunks_from_function(
     start_chunk_id: str,
     unified_graph: dict,
     function_depth: int = 1,
-    file_depth: int = 1
+    file_depth: int = 1,
+    direction: str = "forward",
 ) -> list[str]:
     """
     Traverse function-call and file-dependency graphs
@@ -93,8 +103,19 @@ def get_related_chunks_from_function(
     if start_chunk_id not in chunk_to_file:
         return []
 
+    if direction not in {"forward", "reverse", "both"}:
+        raise ValueError("direction must be forward, reverse, or both")
+
     function_adjacency = unified_graph["function_adjacency"]
+    reverse_function_adjacency = unified_graph.get(
+        "reverse_function_adjacency",
+        {},
+    )
     file_adjacency = unified_graph["file_adjacency"]
+    reverse_file_adjacency = unified_graph.get(
+        "reverse_file_adjacency",
+        {},
+    )
 
     # 2. BFS state:
     # (chunk_id, function_depth_used, file_depth_used)
@@ -132,7 +153,13 @@ def get_related_chunks_from_function(
         # 3. Traverse function-call relationships
         if current_function_depth < function_depth:
 
-            for neighbor in function_adjacency.get(chunk_id, []):
+            function_neighbors = function_adjacency.get(chunk_id, [])
+            if direction in {"reverse", "both"}:
+                function_neighbors = [
+                    *function_neighbors,
+                    *reverse_function_adjacency.get(chunk_id, []),
+                ]
+            for neighbor in function_neighbors:
 
                 if neighbor in chunk_to_file:
 
@@ -145,9 +172,18 @@ def get_related_chunks_from_function(
         # 4. Traverse file dependency relationships
         if current_file_depth < file_depth:
 
-            for neighbor_file in file_adjacency.get(
+            file_neighbors = file_adjacency.get(
                 normalize_path(current_file), []
-            ):
+            )
+            if direction in {"reverse", "both"}:
+                file_neighbors = [
+                    *file_neighbors,
+                    *reverse_file_adjacency.get(
+                        normalize_path(current_file),
+                        [],
+                    ),
+                ]
+            for neighbor_file in file_neighbors:
 
                 neighbor_file = normalize_path(neighbor_file)
 
@@ -171,7 +207,8 @@ def get_chunk_graph_distances(
     start_chunk_id: str,
     unified_graph: dict,
     function_depth: int = 1,
-    file_depth: int = 1
+    file_depth: int = 1,
+    direction: str = "forward",
 ) -> dict[str, int]:
     """
     Return the minimum graph distance from the starting
@@ -194,8 +231,19 @@ def get_chunk_graph_distances(
     if start_chunk_id not in chunk_to_file:
         return {}
 
+    if direction not in {"forward", "reverse", "both"}:
+        raise ValueError("direction must be forward, reverse, or both")
+
     function_adjacency = unified_graph["function_adjacency"]
+    reverse_function_adjacency = unified_graph.get(
+        "reverse_function_adjacency",
+        {},
+    )
     file_adjacency = unified_graph["file_adjacency"]
+    reverse_file_adjacency = unified_graph.get(
+        "reverse_file_adjacency",
+        {},
+    )
 
     # State tracks both depth budgets.
     queue = deque([(start_chunk_id, 0, 0, 0)])
@@ -224,7 +272,13 @@ def get_chunk_graph_distances(
         # Function-call transition
         if function_used < function_depth:
 
-            for neighbor in function_adjacency.get(chunk_id, []):
+            function_neighbors = function_adjacency.get(chunk_id, [])
+            if direction in {"reverse", "both"}:
+                function_neighbors = [
+                    *function_neighbors,
+                    *reverse_function_adjacency.get(chunk_id, []),
+                ]
+            for neighbor in function_neighbors:
 
                 if neighbor in chunk_to_file:
                     queue.append((
@@ -237,9 +291,18 @@ def get_chunk_graph_distances(
         # File-dependency transition
         if file_used < file_depth:
 
-            for neighbor_file in file_adjacency.get(
+            file_neighbors = file_adjacency.get(
                 normalize_path(current_file), []
-            ):
+            )
+            if direction in {"reverse", "both"}:
+                file_neighbors = [
+                    *file_neighbors,
+                    *reverse_file_adjacency.get(
+                        normalize_path(current_file),
+                        [],
+                    ),
+                ]
+            for neighbor_file in file_neighbors:
 
                 neighbor_file = normalize_path(neighbor_file)
 

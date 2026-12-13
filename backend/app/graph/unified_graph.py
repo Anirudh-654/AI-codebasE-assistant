@@ -18,6 +18,8 @@ def build_unified_graph(
         "function_edges": [],
         "file_adjacency": {},
         "function_adjacency": {},
+        "reverse_file_adjacency": {},
+        "reverse_function_adjacency": {},
         "file_to_chunks": {}
     }
 
@@ -40,6 +42,9 @@ def build_unified_graph(
         unified_graph["file_adjacency"].setdefault(
             source, []
         ).append(target)
+        unified_graph["reverse_file_adjacency"].setdefault(
+            target, []
+        ).append(source)
 
     # 3. Add function-level dependencies
     for edge in function_call_graph.get("edges", []):
@@ -52,6 +57,9 @@ def build_unified_graph(
         unified_graph["function_adjacency"].setdefault(
             source, []
         ).append(target)
+        unified_graph["reverse_function_adjacency"].setdefault(
+            target, []
+        ).append(source)
 
     # 4. Statistics
     unified_graph["total_file_edges"] = len(

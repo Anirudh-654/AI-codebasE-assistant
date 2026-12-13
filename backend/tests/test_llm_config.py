@@ -14,6 +14,8 @@ def test_openai_legacy_settings_remain_supported() -> None:
     assert config.api_key == "legacy-key"
     assert config.model == "legacy-model"
     assert config.base_url is None
+    assert config.timeout_seconds == 45.0
+    assert config.max_retries == 2
 
 
 def test_provider_preset_supplies_openai_compatible_base_url() -> None:
@@ -85,3 +87,19 @@ def test_custom_provider_requires_base_url() -> None:
 
     assert config.missing_setting == "base URL"
     assert config.is_configured is False
+
+
+def test_llm_request_limits_are_configurable() -> None:
+    settings = Settings(
+        _env_file=None,
+        llm_provider="groq",
+        llm_api_key="key",
+        llm_model="model",
+        llm_timeout_seconds=12.5,
+        llm_max_retries=4,
+    )
+
+    config = settings.llm_config
+
+    assert config.timeout_seconds == 12.5
+    assert config.max_retries == 4

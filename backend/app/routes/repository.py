@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 
 from app.schemas.api import RepositoryCreate, RepositorySummary, SourceResponse
 from app.services.repository_service import (
@@ -8,6 +8,8 @@ from app.services.repository_service import (
     get_chat_history,
     index_repository,
     list_repositories,
+    reindex_repository,
+    search_repository,
     summary,
 )
 
@@ -24,6 +26,14 @@ def create_repository(request: RepositoryCreate) -> dict:
     # Synchronous indexing keeps the MVP portable; the returned status is ready or failed.
     record = index_repository(str(request.url))
     return summary(record)
+
+
+@router.post("/{repository_id}/reindex", response_model=RepositorySummary)
+def reindex(repository_id: str) -> dict:
+    try:
+        return summary(reindex_repository(repository_id))
+    except RepositoryNotFoundError:
+        raise HTTPException(status_code=404, detail="Repository not found")
 
 
 @router.get("/{repository_id}", response_model=RepositorySummary)
@@ -58,6 +68,20 @@ def sources(repository_id: str, file_path: str | None = None) -> list[dict]:
         {key: chunk[key] for key in ("file_path", "start_line", "end_line", "name", "code")}
         for chunk in chunks
     ]
+
+
+@router.get("/{repository_id}/search", response_model=list[SourceResponse])
+def search(
+    repository_id: str,
+    q: str = Query(min_length=2, max_length=200),
+    limit: int = Query(default=50, ge=1, le=100),
+) -> list[dict]:
+    try:
+        return search_repository(repository_id, q, limit)
+    except RepositoryNotFoundError:
+        raise HTTPException(status_code=404, detail="Repository not found")
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error))
 
 
 @router.get("/{repository_id}/architecture")
