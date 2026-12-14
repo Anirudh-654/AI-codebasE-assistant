@@ -17,7 +17,7 @@ def llm_health() -> dict:
         "configured": config.is_configured,
         "connected": False,
         "model_available": False,
-        "generation_enabled": settings.llm_require_generation,
+        "generation_enabled": True,
     }
     if not config.is_configured:
         result["error"] = {

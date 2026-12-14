@@ -19,6 +19,18 @@ def parse_code(source_code: str, language: str = "python"):
     return parser.parse(source_bytes)
 
 
+def print_syntax_tree(source_code: str, language: str = "python") -> None:
+    """Print the parsed syntax tree for debugging."""
+    tree = parse_code(source_code, language)
+
+    def traverse(node, depth: int = 0) -> None:
+        print(f"{'  ' * depth}{node.type}")
+        for child in node.children:
+            traverse(child, depth + 1)
+
+    traverse(tree.root_node)
+
+
 def extract_functions(source_code: str, language: str = "python"):
     """
     Extract function definitions from source code.

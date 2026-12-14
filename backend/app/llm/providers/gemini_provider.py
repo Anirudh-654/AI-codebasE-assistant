@@ -15,23 +15,51 @@ from app.llm.schemas import LLMResponse, TokenUsage
 
 
 class GeminiProvider(BaseLLMProvider):
-    def __init__(self, config: LLMConfig) -> None:
+    def __init__(
+        self,
+        config: LLMConfig,
+        client_factory: Any = None,
+        types_module: Any = None,
+    ) -> None:
         self.config = config
+        self.client_factory = client_factory
+        self.types_module = types_module
 
-    def _client(self):
+    def _types(self):
+        if self.types_module:
+            return self.types_module
         try:
-            from google import genai
             from google.genai import types
         except ImportError as error:
             raise LLMProviderUnavailableError(
                 "The Google Gen AI SDK is not installed."
             ) from error
-        if self.config.base_url:
-            return genai.Client(
+        return types
+
+    def _client(self):
+        types = self._types()
+        http_options = types.HttpOptions(
+            base_url=self.config.base_url,
+            timeout=int(self.config.timeout_seconds * 1000),
+            retry_options=types.HttpRetryOptions(
+                attempts=self.config.max_retries + 1
+            ),
+        )
+        if self.client_factory:
+            return self.client_factory(
                 api_key=self.config.api_key,
-                http_options=types.HttpOptions(base_url=self.config.base_url),
+                http_options=http_options,
             )
-        return genai.Client(api_key=self.config.api_key)
+        try:
+            from google import genai
+        except ImportError as error:
+            raise LLMProviderUnavailableError(
+                "The Google Gen AI SDK is not installed."
+            ) from error
+        return genai.Client(
+            api_key=self.config.api_key,
+            http_options=http_options,
+        )
 
     def generate(
         self,
@@ -40,9 +68,8 @@ class GeminiProvider(BaseLLMProvider):
         **kwargs: Any,
     ) -> LLMResponse:
         try:
-            from google.genai import types
-
             client = self._client()
+            types = self._types()
             response = client.models.generate_content(
                 model=self.config.model,
                 contents=user_prompt,

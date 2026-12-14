@@ -1,3 +1,4 @@
+import logging
 import time
 
 from app.rag.generator import generate_answer
@@ -8,6 +9,8 @@ from app.services.repository_service import (
 )
 from app.vector_store.bm25_search import get_cached_bm25_searcher
 from app.vector_store.hybrid_search import hybrid_search
+
+logger = logging.getLogger(__name__)
 
 
 def answer_question(repository_id: str, question: str, use_graph_context: bool = True) -> dict:
@@ -36,6 +39,10 @@ def answer_question(repository_id: str, question: str, use_graph_context: bool =
             else "hybrid-adaptive"
         )
     except Exception:
+        logger.exception(
+            "Hybrid retrieval failed for repository %s; falling back to BM25",
+            repository_id,
+        )
         # A useful answer is still possible if Qdrant or the embedding service is unavailable.
         results = get_cached_bm25_searcher(
             repository_id,
@@ -59,11 +66,6 @@ def answer_question(repository_id: str, question: str, use_graph_context: bool =
         }
         for item in results
     ]
-    generation_status = (
-        "fallback"
-        if generated.provider == "extractive-fallback"
-        else "success"
-    )
     response = {
         "answer": generated.content,
         "citations": citations,
@@ -71,7 +73,7 @@ def answer_question(repository_id: str, question: str, use_graph_context: bool =
         "generation_note": None,
         "provider": generated.provider,
         "model": generated.model,
-        "generation_status": generation_status,
+        "generation_status": "success",
         "latency_ms": latency_ms,
         "usage": {
             "prompt_tokens": generated.usage.prompt_tokens,

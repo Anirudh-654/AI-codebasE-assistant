@@ -3,7 +3,6 @@ import pytest
 
 from app.ingestion.file_reader import read_repository_files
 from app.ingestion.file_scanner import scan_repository
-from app.rag.generator import _extractive_fallback
 from app.services.repository_service import (
     RepositoryNotFoundError,
     _store_path,
@@ -48,7 +47,10 @@ def test_scanner_enforces_file_count(tmp_path: Path) -> None:
 def test_scanner_rejects_symlink_escape(tmp_path: Path) -> None:
     outside = tmp_path.parent / "outside.py"
     outside.write_text("outside", encoding="utf-8")
-    (tmp_path / "escape.py").symlink_to(outside)
+    try:
+        (tmp_path / "escape.py").symlink_to(outside)
+    except OSError as error:
+        pytest.skip(f"Symlink creation is unavailable: {error}")
 
     assert scan_repository(str(tmp_path)) == []
 
@@ -63,19 +65,3 @@ def test_reader_enforces_file_size(tmp_path: Path) -> None:
 def test_repository_id_cannot_escape_storage() -> None:
     with pytest.raises(RepositoryNotFoundError):
         _store_path("../../outside")
-
-
-def test_extractive_fallback_uses_retrieved_source() -> None:
-    answer = _extractive_fallback(
-        "How does authentication work?",
-        [{
-            "file_path": "auth.py",
-            "start_line": 10,
-            "end_line": 14,
-            "code": "def authenticate(user):\n    return user.is_valid",
-        }],
-    )
-
-    assert "auth.py:10-14" in answer
-    assert "authenticate" in answer
-    assert "is_valid" in answer

@@ -35,6 +35,27 @@ The Gemini, OpenAI, and Ollama examples are in `backend/.env.example`. Provider
 models can change; select a model available to your account or local Ollama
 installation.
 
+### Ollama connectivity
+
+When running the backend directly on Windows, Ollama is reachable at
+`http://localhost:11434` because both processes share the Windows host network.
+
+When the backend runs inside Docker Desktop, `localhost` refers to the backend
+container itself. Use `http://host.docker.internal:11434` so the container can
+reach Ollama on the Windows host:
+
+```text
+LLM_PROVIDER=ollama
+OLLAMA_BASE_URL=http://host.docker.internal:11434
+OLLAMA_MODEL=llama3.1
+```
+
+Pull the model on the Windows host before starting a chat:
+
+```text
+ollama pull llama3.1
+```
+
 `GET /api/health/llm` reports selected provider/model, configuration validity,
 connectivity, model availability, and generation mode without exposing secrets.
 

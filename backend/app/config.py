@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 PROVIDER_BASE_URLS = {
-    "groq": "https://api.groq.com/openai/v1",
+    "groq": "https://api.groq.com",
     "openrouter": "https://openrouter.ai/api/v1",
     "google": "https://generativelanguage.googleapis.com/v1beta/openai/",
     "gemini": "https://generativelanguage.googleapis.com",
@@ -70,8 +70,6 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.2, ge=0, le=2)
     llm_max_tokens: int = Field(default=4096, gt=0)
     llm_context_chars: int = Field(default=24_000, gt=0)
-    llm_require_generation: bool = True
-    llm_allow_fallback: bool = False
     openai_api_key: str | None = None
     openai_model: str | None = None
     openai_base_url: str | None = None

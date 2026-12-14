@@ -13,17 +13,44 @@ from app.llm.schemas import LLMResponse, TokenUsage
 
 
 class OllamaProvider(BaseLLMProvider):
-    def __init__(self, config: LLMConfig) -> None:
+    def __init__(
+        self,
+        config: LLMConfig,
+        client_factory: Any = None,
+        httpx_module: Any = None,
+    ) -> None:
         self.config = config
+        self.client_factory = client_factory
+        self.httpx_module = httpx_module
 
     def _client(self):
-        try:
-            from ollama import Client
-        except ImportError as error:
-            raise LLMProviderUnavailableError(
-                "The Ollama SDK is not installed."
-            ) from error
-        return Client(host=self.config.base_url)
+        if self.client_factory:
+            client_type = self.client_factory
+        else:
+            try:
+                from ollama import Client
+            except ImportError as error:
+                raise LLMProviderUnavailableError(
+                    "The Ollama SDK is not installed."
+                ) from error
+            client_type = Client
+        if self.httpx_module:
+            httpx_module = self.httpx_module
+        else:
+            try:
+                import httpx
+            except ImportError as error:
+                raise LLMProviderUnavailableError(
+                    "The HTTPX dependency is not installed."
+                ) from error
+            httpx_module = httpx
+        return client_type(
+            host=self.config.base_url,
+            timeout=self.config.timeout_seconds,
+            transport=httpx_module.HTTPTransport(
+                retries=self.config.max_retries
+            ),
+        )
 
     def generate(
         self,
@@ -85,7 +112,11 @@ class OllamaProvider(BaseLLMProvider):
                 getattr(item, "model", getattr(item, "name", ""))
                 for item in getattr(models, "models", [])
             }
-            available = self.config.model in model_names
+            model = self.config.model or ""
+            available = model in model_names or (
+                ":" not in model
+                and f"{model}:latest" in model_names
+            )
             return {"connected": True, "model_available": available}
         except Exception as error:
             self._translate(error)

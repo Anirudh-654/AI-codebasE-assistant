@@ -15,17 +15,26 @@ from app.llm.schemas import LLMResponse, TokenUsage
 
 
 class OpenAIProvider(BaseLLMProvider):
-    def __init__(self, config: LLMConfig) -> None:
+    def __init__(
+        self,
+        config: LLMConfig,
+        client_factory: Any = None,
+    ) -> None:
         self.config = config
+        self.client_factory = client_factory
 
     def _client(self):
-        try:
-            from openai import OpenAI
-        except ImportError as error:
-            raise LLMProviderUnavailableError(
-                "The OpenAI SDK is not installed."
-            ) from error
-        return OpenAI(
+        if self.client_factory:
+            client_type = self.client_factory
+        else:
+            try:
+                from openai import OpenAI
+            except ImportError as error:
+                raise LLMProviderUnavailableError(
+                    "The OpenAI SDK is not installed."
+                ) from error
+            client_type = OpenAI
+        return client_type(
             api_key=self.config.api_key,
             base_url=self.config.base_url,
             timeout=self.config.timeout_seconds,

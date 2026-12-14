@@ -31,7 +31,7 @@ def test_provider_preset_supplies_openai_compatible_base_url() -> None:
     assert config.provider == "groq"
     assert config.api_key == "groq-key"
     assert config.model == "groq-model"
-    assert config.base_url == "https://api.groq.com/openai/v1"
+    assert config.base_url == "https://api.groq.com"
 
 
 def test_ollama_uses_local_base_url_and_placeholder_key() -> None:

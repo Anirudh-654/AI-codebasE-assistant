@@ -15,17 +15,26 @@ from app.llm.schemas import LLMResponse, TokenUsage
 
 
 class GroqProvider(BaseLLMProvider):
-    def __init__(self, config: LLMConfig) -> None:
+    def __init__(
+        self,
+        config: LLMConfig,
+        client_factory: Any = None,
+    ) -> None:
         self.config = config
+        self.client_factory = client_factory
 
     def _client(self):
-        try:
-            from groq import Groq
-        except ImportError as error:
-            raise LLMProviderUnavailableError(
-                "The Groq SDK is not installed."
-            ) from error
-        return Groq(
+        if self.client_factory:
+            client_type = self.client_factory
+        else:
+            try:
+                from groq import Groq
+            except ImportError as error:
+                raise LLMProviderUnavailableError(
+                    "The Groq SDK is not installed."
+                ) from error
+            client_type = Groq
+        return client_type(
             api_key=self.config.api_key,
             base_url=self.config.base_url,
             timeout=self.config.timeout_seconds,
@@ -75,7 +84,11 @@ class GroqProvider(BaseLLMProvider):
             raise LLMAuthenticationError("Groq authentication failed.") from error
         if status == 429 or "rate limit" in message:
             raise LLMRateLimitError("Groq rate limit exceeded.") from error
-        if status == 404 or "model" in message and "not found" in message:
+        if (
+            status == 404
+            and "model" in message
+            and "not found" in message
+        ):
             raise LLMModelNotFoundError("The selected Groq model was not found.") from error
         if "timeout" in name or "timeout" in message:
             raise LLMTimeoutError("Groq request timed out.") from error
