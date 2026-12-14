@@ -1,42 +1,29 @@
-import sys
-from types import SimpleNamespace
-
 from app.config import Settings
+from app.llm.exceptions import LLMConfigurationError
+from app.llm.schemas import LLMResponse, TokenUsage
 from app.rag import generator
 
 
 def test_generator_uses_selected_provider(monkeypatch) -> None:
     calls = {}
 
-    class FakeOpenAI:
-        def __init__(
-            self,
-            api_key: str,
-            base_url: str | None,
-            timeout: float,
-            max_retries: int,
-        ) -> None:
-            calls["api_key"] = api_key
-            calls["base_url"] = base_url
-            calls["timeout"] = timeout
-            calls["max_retries"] = max_retries
-            self.chat = SimpleNamespace(
-                completions=SimpleNamespace(create=self.create)
+    class FakeProvider:
+        def generate(self, system_prompt, user_prompt, **kwargs):
+            calls["system_prompt"] = system_prompt
+            calls["user_prompt"] = user_prompt
+            calls.update(kwargs)
+            return LLMResponse(
+                content="Grounded answer",
+                provider="groq",
+                model="groq-model",
+                usage=TokenUsage(),
             )
 
-        def create(self, *, model: str, messages: list[dict], temperature: int) -> object:
-            calls["model"] = model
-            calls["messages"] = messages
-            calls["temperature"] = temperature
-            return SimpleNamespace(
-                choices=[
-                    SimpleNamespace(
-                        message=SimpleNamespace(content="Grounded answer")
-                    )
-                ]
-            )
-
-    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(OpenAI=FakeOpenAI))
+    monkeypatch.setattr(
+        generator,
+        "get_llm_provider",
+        lambda settings: FakeProvider(),
+    )
     monkeypatch.setattr(
         generator,
         "get_settings",
@@ -55,9 +42,24 @@ def test_generator_uses_selected_provider(monkeypatch) -> None:
     assert answer == "Grounded answer"
     assert provider == "groq"
     assert note is None
-    assert calls["api_key"] == "groq-key"
-    assert calls["base_url"] == "https://api.groq.com/openai/v1"
-    assert calls["timeout"] == 15
-    assert calls["max_retries"] == 3
-    assert calls["model"] == "groq-model"
-    assert calls["temperature"] == 0
+    assert calls["temperature"] == 0.2
+    assert calls["max_tokens"] == 4096
+    assert "Repository context" in calls["user_prompt"]
+
+
+def test_strict_mode_does_not_return_fallback() -> None:
+    settings = Settings(
+        _env_file=None,
+        llm_provider="groq",
+        llm_api_key=None,
+        groq_api_key=None,
+        llm_model="groq-model",
+        llm_allow_fallback=False,
+    )
+
+    try:
+        generator.generate_answer("Question?", [], settings=settings)
+    except LLMConfigurationError as error:
+        assert "API key" in str(error)
+    else:
+        raise AssertionError("Strict generation must fail when configuration is missing")

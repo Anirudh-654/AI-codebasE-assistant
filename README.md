@@ -5,7 +5,7 @@ An end-to-end RAG application for understanding GitHub repositories. It indexes 
 ## Run with Docker
 
 1. Copy `backend/.env.example` to `backend/.env`.
-2. Optionally configure an LLM in that file for generated natural-language answers. The default remains OpenAI, and `OPENAI_API_KEY` is still supported. Without a configured provider, the assistant returns an inspectable extractive answer from retrieved code.
+2. Configure an LLM in that file. Strict generation is enabled by default; chat requests fail clearly if the selected provider cannot generate an answer.
 3. Run `docker compose up --build`.
 4. Open `http://localhost:5173`.
 
@@ -13,30 +13,30 @@ The API documentation is available at `http://localhost:8000/docs`.
 
 ## LLM providers
 
-The backend uses the OpenAI-compatible chat-completions API and can connect to:
+The backend supports provider-specific official SDKs:
 
 - OpenAI (`LLM_PROVIDER=openai`)
 - Groq (`LLM_PROVIDER=groq`)
-- OpenRouter (`LLM_PROVIDER=openrouter`)
-- Google Gemini (`LLM_PROVIDER=google`)
+- Google Gemini (`LLM_PROVIDER=gemini`)
 - Ollama (`LLM_PROVIDER=ollama`)
-- A custom OpenAI-compatible endpoint (`LLM_PROVIDER=custom`)
 
-Set `LLM_API_KEY`, `LLM_MODEL`, and optionally `LLM_BASE_URL` in `backend/.env`.
-Provider presets supply the base URL for Groq, OpenRouter, Google Gemini, and Ollama.
-For a custom endpoint, set `LLM_BASE_URL`. Ollama uses a local placeholder API key,
-so only `LLM_MODEL` is required.
+Set the provider-specific key and model in `backend/.env`. Only the selected
+cloud provider key is required. Ollama does not require an API key.
 
 Example Groq configuration:
 
 ```text
 LLM_PROVIDER=groq
-LLM_API_KEY=your-groq-key
-LLM_MODEL=llama-3.1-8b-instant
+GROQ_API_KEY=your-groq-key
+GROQ_MODEL=llama-3.3-70b-versatile
 ```
 
-The exact models available on a provider's free tier can change. Check the provider's
-current model list and set `LLM_MODEL` to a model available to your account.
+The Gemini, OpenAI, and Ollama examples are in `backend/.env.example`. Provider
+models can change; select a model available to your account or local Ollama
+installation.
+
+`GET /api/health/llm` reports selected provider/model, configuration validity,
+connectivity, model availability, and generation mode without exposing secrets.
 
 ## Local development
 

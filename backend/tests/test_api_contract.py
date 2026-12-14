@@ -18,3 +18,13 @@ def test_health_endpoint_is_available():
 def test_unknown_repository_returns_not_found():
     response = TestClient(app).get("/repositories/not-a-repository")
     assert response.status_code == 404
+
+
+def test_llm_health_endpoint_does_not_claim_connectivity():
+    response = TestClient(app).get("/api/health/llm")
+    assert response.status_code == 200
+    body = response.json()
+    assert isinstance(body["provider"], str)
+    assert isinstance(body["configured"], bool)
+    assert body["connected"] is False
+    assert body["model_available"] is False

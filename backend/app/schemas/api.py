@@ -32,11 +32,22 @@ class Citation(BaseModel):
     chunk_id: str
 
 
+class TokenUsage(BaseModel):
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+
+
 class ChatResponse(BaseModel):
     answer: str
     citations: list[Citation]
     retrieval_mode: str
     generation_note: str | None = None
+    provider: str
+    model: str
+    generation_status: str
+    latency_ms: float
+    usage: TokenUsage
 
 
 class SourceResponse(BaseModel):

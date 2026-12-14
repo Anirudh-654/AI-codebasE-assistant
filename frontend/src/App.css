@@ -636,6 +636,76 @@ button {
   white-space: pre-wrap;
 }
 
+.message-content > :first-child {
+  margin-top: 0;
+}
+
+.message-content > :last-child {
+  margin-bottom: 0;
+}
+
+.message-content p,
+.message-content ul,
+.message-content ol {
+  margin: .55em 0;
+}
+
+.message-content ul,
+.message-content ol {
+  padding-left: 1.35rem;
+}
+
+.message-content li {
+  margin: .25em 0;
+}
+
+.message-content strong {
+  font-weight: 700;
+}
+
+.message-content h1,
+.message-content h2,
+.message-content h3,
+.message-content h4 {
+  margin: .85em 0 .35em;
+  line-height: 1.35;
+}
+
+.message-content h1 {
+  font-size: 1.15rem;
+}
+
+.message-content h2 {
+  font-size: 1.05rem;
+}
+
+.message-content h3,
+.message-content h4 {
+  font-size: .95rem;
+}
+
+.message-content code {
+  padding: .12em .28em;
+  border-radius: 4px;
+  background: rgba(88, 76, 232, .09);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9em;
+}
+
+.message-content pre {
+  overflow-x: auto;
+  padding: 10px;
+  border-radius: 7px;
+  background: #252a34;
+  color: #f4f6fa;
+}
+
+.message-content pre code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
 .generation-note {
   margin: 10px 0 0;
   padding-top: 8px;

@@ -1,5 +1,11 @@
+import time
+
 from app.rag.generator import generate_answer
-from app.services.repository_service import append_chat_history, get_repository
+from app.services.repository_service import (
+    append_chat_history,
+    get_chat_history,
+    get_repository,
+)
 from app.vector_store.bm25_search import get_cached_bm25_searcher
 from app.vector_store.hybrid_search import hybrid_search
 
@@ -37,7 +43,15 @@ def answer_question(repository_id: str, question: str, use_graph_context: bool =
         ).search(question, limit=6)
         retrieval_mode = "bm25-fallback"
 
-    answer, generation_mode, generation_note = generate_answer(question, results)
+    history = []
+    for item in get_chat_history(repository_id)[-6:]:
+        history.extend([
+            {"role": "user", "content": item["question"]},
+            {"role": "assistant", "content": item["answer"]},
+        ])
+    started = time.perf_counter()
+    generated = generate_answer(question, results, history=history)
+    latency_ms = round((time.perf_counter() - started) * 1000, 1)
     citations = [
         {
             "file_path": item["file_path"], "start_line": item["start_line"],
@@ -45,11 +59,25 @@ def answer_question(repository_id: str, question: str, use_graph_context: bool =
         }
         for item in results
     ]
+    generation_status = (
+        "fallback"
+        if generated.provider == "extractive-fallback"
+        else "success"
+    )
     response = {
-        "answer": answer,
+        "answer": generated.content,
         "citations": citations,
-        "retrieval_mode": f"{retrieval_mode}/{generation_mode}",
-        "generation_note": generation_note,
+        "retrieval_mode": retrieval_mode,
+        "generation_note": None,
+        "provider": generated.provider,
+        "model": generated.model,
+        "generation_status": generation_status,
+        "latency_ms": latency_ms,
+        "usage": {
+            "prompt_tokens": generated.usage.prompt_tokens,
+            "completion_tokens": generated.usage.completion_tokens,
+            "total_tokens": generated.usage.total_tokens,
+        },
     }
     append_chat_history(repository_id, question, response)
     return response

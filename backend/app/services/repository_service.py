@@ -125,6 +125,11 @@ def append_chat_history(repository_id: str, question: str, response: dict) -> No
         "answer": response["answer"],
         "citations": response["citations"],
         "retrieval_mode": response["retrieval_mode"],
+        "provider": response.get("provider"),
+        "model": response.get("model"),
+        "generation_status": response.get("generation_status"),
+        "latency_ms": response.get("latency_ms"),
+        "usage": response.get("usage"),
         "created_at": datetime.now(UTC).isoformat(),
     })
     # Keep storage bounded while retaining a useful conversation context.

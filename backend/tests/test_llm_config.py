@@ -46,7 +46,7 @@ def test_ollama_uses_local_base_url_and_placeholder_key() -> None:
     assert config.provider == "ollama"
     assert config.api_key == "ollama"
     assert config.model == "llama3.1"
-    assert config.base_url == "http://localhost:11434/v1"
+    assert config.base_url == "http://localhost:11434"
 
 
 def test_custom_base_url_overrides_provider_preset() -> None:
@@ -71,7 +71,7 @@ def test_google_host_url_is_normalized_to_openai_compatible_endpoint() -> None:
     )
 
     assert settings.llm_config.base_url == (
-        "https://generativelanguage.googleapis.com/v1beta/openai/"
+        "https://generativelanguage.googleapis.com"
     )
 
 
@@ -103,3 +103,13 @@ def test_llm_request_limits_are_configurable() -> None:
 
     assert config.timeout_seconds == 12.5
     assert config.max_retries == 4
+
+
+def test_provider_must_be_explicitly_configured() -> None:
+    settings = Settings(_env_file=None)
+
+    config = settings.llm_config
+
+    assert config.provider == "not-configured"
+    assert config.missing_setting == "provider"
+    assert config.is_configured is False
